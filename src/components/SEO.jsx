@@ -41,7 +41,7 @@ const SEO = () => {
       ],
       "worksFor": {
         "@type": "Organization",
-        "name": "Xelron AI"
+        "name": "Outlynk"
       },
       "sameAs": [
         "https://github.com/Rohitchand-01",

@@ -2,180 +2,71 @@ import { useState } from "react";
 import { send } from "emailjs-com";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import axios from "axios";
-import Div from "./Div";
+
+const SERVICE = "service_61gzyqb";
+const PUBLIC_KEY = "q0smJsqHpwvQxjL_M";
+const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const empty = { from_name: "", from_email: "", message: "" };
+
+const Field = ({ label, children }) => (
+  <label className="flex flex-col gap-2">
+    <span className="text-xs font-medium uppercase tracking-wider text-mist-500">{label}</span>
+    {children}
+  </label>
+);
+
+const inputCls =
+  "rounded-xl border border-white/10 bg-ink-950/60 px-4 py-3 text-white placeholder:text-mist-500/60 outline-none transition duration-300 hover:border-white/20 focus:border-lime-400/60 focus:bg-ink-950 focus:shadow-[0_0_0_4px_rgba(200,247,58,0.08),0_0_30px_-10px_rgba(46,230,245,0.5)]";
 
 const Form = () => {
-  const [userInput, setUserInput] = useState({
-    from_name: "",
-    from_email: "",
-    message: "",
-  });
+  const [v, setV] = useState(empty);
   const [loading, setLoading] = useState(false);
-  const [verifying, setVerifying] = useState(false);
 
-  const verifyEmailExists = async (email) => {
-    setVerifying(true);
-    
-    try {
-      const response = await axios.get(`https://api.hunter.io/v2/email-verifier`, {
-        params: {
-          email: email,
-          api_key: process.env.REACT_APP_HUNTER_API_KEY
-        }
-      });
+  const onChange = (e) => setV((p) => ({ ...p, [e.target.name]: e.target.value }));
 
-      const result = response.data.data;
-      return result.status === 'valid' && result.result === 'deliverable';
-      
-    } catch (error) {
-      console.error('Email verification failed:', error);
-      return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const formSubmitHandler = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-
-    const isValidEmail = await verifyEmailExists(userInput.from_email);
-    
-    if (!isValidEmail) {
-      toast.error("Please enter a valid, deliverable email address.");
-      return;
-    }
-
+    if (!EMAIL_RE.test(v.from_email)) return toast.error("Please enter a valid email address.");
     setLoading(true);
-
     try {
-      await send(
-        "service_61gzyqb",
-        "template_ymmflil",
-        userInput,
-        "q0smJsqHpwvQxjL_M"
-      );
-
-      await send(
-        "service_61gzyqb",
-        "template_d9klg4t",
-        {
-          to_name: userInput.from_name,
-          to_email: userInput.from_email,
-          from_name: "Your Team Name",
-          from_email: "youremail@example.com",
-        },
-        "q0smJsqHpwvQxjL_M"
-      );
-
-      toast.success("Thanks for submitting your query. We'll contact you shortly.");
-
-      setUserInput({
-        from_name: "",
-        from_email: "",
-        message: "",
-      });
-
-      document.getElementById("queryForm").reset();
+      await send(SERVICE, "template_ymmflil", v, PUBLIC_KEY);
+      // Auto-reply to the sender; don't fail the whole submit if only this one fails.
+      send(SERVICE, "template_d9klg4t", { to_name: v.from_name, to_email: v.from_email, from_name: "Rohit Chand", from_email: "rohitchand.work@gmail.com" }, PUBLIC_KEY).catch(() => {});
+      toast.success("Thanks! Your message is on its way — I'll get back to you soon.");
+      setV(empty);
     } catch (err) {
-      console.error("FAILED...", err);
-      toast.error("Failed to send message. Please try again.");
+      console.error(err);
+      toast.error("Couldn't send the message. Please email me directly.");
     } finally {
       setLoading(false);
     }
   };
 
-  const onChange = (e) => {
-    const { name, value } = e.target;
-    setUserInput((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
   return (
-    <Div className="max-w-2xl mx-auto relative">
-      <ToastContainer 
-        position="top-right"
-        toastClassName="bg-white border border-lightgray shadow-sm"
-        bodyClassName="text-sm text-black"
-      />
-
-      {(loading || verifying) && (
-        <div className="w-full h-full absolute bg-white/80 backdrop-blur-sm top-0 left-0 flex justify-center items-center z-10 rounded-lg">
-          <svg className="animate-spin h-8 w-8 text-black" viewBox="0 0 50 50">
-            <circle
-              className="path"
-              cx="25"
-              cy="25"
-              r="20"
-              fill="none"
-              strokeWidth="3"
-            ></circle>
-          </svg>
-        </div>
-      )}
-
-      <form
-        id="queryForm"
-        className="flex flex-col gap-6 md:gap-8"
-        onSubmit={formSubmitHandler}
-      >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-6">
-          <div className="flex flex-col gap-2">
-            <label htmlFor="from_name" className="text-sm text-black font-medium">
-              Name
-            </label>
-            <input
-              name="from_name"
-              type="text"
-              className="h-12 px-4 border border-lightgray rounded bg-white text-black focus:border-black focus:outline-none transition-colors duration-300"
-              required
-              autoComplete="off"
-              onChange={onChange}
-              value={userInput.from_name}
-            />
-          </div>
-
-          <div className="flex flex-col gap-2">
-            <label htmlFor="from_email" className="text-sm text-black font-medium">
-              Email
-            </label>
-            <input
-              name="from_email"
-              type="email"
-              className="h-12 px-4 border border-lightgray rounded bg-white text-black focus:border-black focus:outline-none transition-colors duration-300"
-              required
-              autoComplete="off"
-              onChange={onChange}
-              value={userInput.from_email}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <label htmlFor="message" className="text-sm text-black font-medium">
-            Message
-          </label>
-          <textarea
-            name="message"
-            rows={6}
-            className="p-4 border border-lightgray rounded bg-white text-black resize-none focus:border-black focus:outline-none transition-colors duration-300"
-            required
-            onChange={onChange}
-            value={userInput.message}
-          ></textarea>
-        </div>
-
-        <button
-          type="submit"
-          className="bg-black text-white h-12 px-8 w-full md:w-auto rounded font-medium hover:bg-darkgray transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
-          disabled={loading || verifying}
-        >
-          {verifying ? "Verifying..." : loading ? "Sending..." : "Send Message"}
-        </button>
-      </form>
-    </Div>
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <ToastContainer position="bottom-right" theme="dark" />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Name">
+          <input name="from_name" required value={v.from_name} onChange={onChange} placeholder="Jane Doe" className={inputCls} autoComplete="name" />
+        </Field>
+        <Field label="Email">
+          <input name="from_email" type="email" required value={v.from_email} onChange={onChange} placeholder="jane@company.com" className={inputCls} autoComplete="email" />
+        </Field>
+      </div>
+      <Field label="Message">
+        <textarea name="message" required rows={5} value={v.message} onChange={onChange} placeholder="Tell me about the role or project…" className={`${inputCls} resize-none`} />
+      </Field>
+      <button type="submit" disabled={loading} className="btn-primary self-start disabled:opacity-60">
+        {loading ? (
+          <>
+            <svg className="h-4 w-4 animate-spin" viewBox="0 0 50 50"><circle className="spin-path" cx="25" cy="25" r="20" fill="none" strokeWidth="5" /></svg>
+            Sending…
+          </>
+        ) : (
+          "Send message"
+        )}
+      </button>
+    </form>
   );
 };
 
