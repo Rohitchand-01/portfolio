@@ -1,112 +1,106 @@
-import React from 'react'
-import Wrapper from './Wrapper'
-import SkillIcon from './SkillIcon'
-import Portfolio from './Portfolio'
-import Achievements from './Achievements'
-import Div from './Div'
-import { skillCategories } from '../data'
+import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { SectionHeader, Reveal, Icon, glowMove } from "./ui";
+import { skillGroups } from "../data";
 
-import sk1 from '../assets/sk-1.png'
-import sk2 from '../assets/sk-2.png'
-import sk3 from '../assets/sk-3.png'
-import sk4 from '../assets/sk-4.png'
-import sk5 from '../assets/sk-5.png'
-import sk6 from '../assets/sk-6.png'
-import sk7 from '../assets/sk-7.png'
-import sk8 from '../assets/sk-8.png'
-import sk9 from '../assets/sk-9.png'
-import sk10 from '../assets/sk-10.png'
-import sk11 from '../assets/sk-11.png'
-import sk12 from '../assets/sk-12.png'
-import sk13 from '../assets/sk-13.png'
-import sk14 from '../assets/sk-14.png'
-import sk15 from '../assets/sk-15.png'
-import sk16 from '../assets/sk-16.png'
-import sk17 from '../assets/sk-17.png'
-import sk18 from '../assets/sk-18.png'
-import sk19 from '../assets/sk-19.png'
-import sk20 from '../assets/sk-20.jpg'
-import sk21 from '../assets/sk-21.png'
+const MarqueeRow = ({ items, reverse }) => (
+  <div className="marquee-mask overflow-hidden py-2">
+    <div className={`flex w-max gap-3 ${reverse ? "animate-marquee-rev" : "animate-marquee"} hover:[animation-play-state:paused]`}>
+      {[...items, ...items].map((s, i) => (
+        <span key={i} className="whitespace-nowrap rounded-xl border border-white/[0.07] bg-ink-900/80 px-5 py-2.5 font-display text-sm text-mist-300 transition duration-300 hover:-translate-y-1 hover:border-cyan-400/50 hover:text-white hover:shadow-[0_8px_30px_-10px_rgba(46,230,245,0.6)]">
+          <span className="mr-2 text-lime-400">✦</span>{s}
+        </span>
+      ))}
+    </div>
+  </div>
+);
 
 const Skills = () => {
+  const [group, setGroup] = useState("all");
+  const [q, setQ] = useState("");
+
+  const shown = useMemo(() => (group === "all" ? skillGroups : skillGroups.filter((g) => g.id === group)), [group]);
+  const query = q.trim().toLowerCase();
+  const total = skillGroups.reduce((n, g) => n + g.skills.length, 0);
+
   return (
-    <section
-      id='skills'
-      className='bg-offwhite py-20 md:py-32 lg:py-40 relative'
-      aria-label="Technical Skills and Expertise"
-    >
-      <Wrapper>
-        <Div className='mb-12 md:mb-16 lg:mb-20 px-5 md:px-0'>
-          <h2 className="text-4xl md:text-6xl lg:text-7xl font-display font-medium text-black mb-4">
-            Skills
-          </h2>
-          <div className="w-16 h-px bg-black"></div>
-        </Div>
+    <section id="skills" className="relative py-24 md:py-32">
+      <div className="container-x">
+        <SectionHeader index="05" eyebrow="Skills" title="My toolkit.">
+          {total}+ tools and practices I use to take products from Figma to production. Filter by area or search for a technology.
+        </SectionHeader>
 
-        <div className='mb-16 md:mb-24 lg:mb-32'>
-          <Div className='mb-12 md:mb-16 lg:mb-20 px-5 md:px-0'>
-            <h3 className="text-2xl md:text-3xl lg:text-5xl font-display font-medium text-black mb-4">
-              Technical Expertise
-            </h3>
-            <div className="w-16 h-px bg-black"></div>
-          </Div>
+        <Reveal className="mb-12 -mx-5 md:mx-0">
+          <MarqueeRow items={skillGroups[0].skills} />
+          <MarqueeRow items={[...skillGroups[1].skills, ...skillGroups[3].skills]} reverse />
+        </Reveal>
 
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-x-6 md:gap-x-8 lg:gap-x-12 xl:gap-x-16 gap-y-8 md:gap-y-12 lg:gap-y-16 px-5 md:px-0'>
-            {skillCategories.map((category, index) => (
-              <Div key={index} className="space-y-4 md:space-y-5">
-                <h4 className="text-sm md:text-base lg:text-lg font-medium text-black tracking-tight">
-                  {category.category}
-                </h4>
-                <div className="flex flex-wrap gap-1.5 md:gap-2">
-                  {category.skills.map((skill, idx) => (
-                    <span
-                      key={idx}
-                      className="text-xs md:text-sm text-gray border border-lightgray px-2.5 md:px-3 py-1 md:py-1.5 rounded-full hover:border-black hover:text-black transition-all duration-300"
-                    >
-                      {skill}
-                    </span>
-                  ))}
+        <Reveal>
+          <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap gap-2">
+              {[{ id: "all", name: "All" }, ...skillGroups].map((g) => (
+                <button
+                  key={g.id}
+                  onClick={() => setGroup(g.id)}
+                  className={`rounded-full border px-4 py-1.5 text-sm transition ${group === g.id ? "border-lime-400 bg-lime-400/10 text-lime-300 shadow-[0_0_20px_-6px_rgba(200,247,58,0.7)]" : "border-white/10 text-mist-300 hover:border-white/30 hover:-translate-y-0.5"}`}
+                >
+                  {g.name}
+                </button>
+              ))}
+            </div>
+            <label className="relative md:w-64">
+              <Icon.Search width={16} height={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-mist-500" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search skills… (e.g. docker)"
+                className="w-full rounded-full border border-white/10 bg-ink-900 py-2 pl-10 pr-4 text-sm text-white placeholder:text-mist-500 outline-none focus:border-lime-400/60"
+                aria-label="Search skills"
+              />
+            </label>
+          </div>
+        </Reveal>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          {shown.map((g, gi) => (
+            <Reveal key={g.id} delay={gi * 0.05} className={group !== "all" || g.id === "dev" ? "md:col-span-2" : ""}>
+              <div onMouseMove={glowMove} className="card glow-card h-full p-7">
+                <div className="mb-5 flex items-center justify-between">
+                  <h3 className="font-display text-lg font-semibold text-white">{g.name}</h3>
+                  <span className="font-mono text-xs text-mist-500">{String(g.skills.length).padStart(2, "0")}</span>
                 </div>
-              </Div>
-            ))}
-          </div>
+                <div className="flex flex-wrap gap-2">
+                  {g.skills.map((s, i) => {
+                    const hit = query && s.toLowerCase().includes(query);
+                    const dim = query && !hit;
+                    return (
+                      <motion.span
+                        key={s}
+                        initial={{ opacity: 0, y: 6 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ delay: i * 0.02 }}
+                        whileHover={{ y: -4, scale: 1.06 }}
+                        className={`cursor-default rounded-lg border px-3 py-1.5 text-sm transition-colors duration-200 ${
+                          hit
+                            ? "border-lime-400 bg-lime-400 text-ink-950 shadow-[0_0_20px_-4px_rgba(182,243,74,0.7)]"
+                            : dim
+                            ? "border-white/5 text-mist-500/40"
+                            : "border-white/10 bg-white/[0.02] text-mist-100 hover:border-lime-400/50 hover:text-lime-300"
+                        }`}
+                      >
+                        {s}
+                      </motion.span>
+                    );
+                  })}
+                </div>
+              </div>
+            </Reveal>
+          ))}
         </div>
-
-        <Div className='mb-16 md:mb-24 lg:mb-32 px-5 md:px-0'>
-          <h3 className="text-2xl md:text-3xl lg:text-5xl font-display font-medium text-black mb-4">
-            Technologies
-          </h3>
-          <div className="w-16 h-px bg-black mb-8 md:mb-12 lg:mb-16"></div>
-          <div className='grid grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-6 md:gap-8 lg:gap-10 xl:gap-12 justify-items-center px-5 md:px-0'>
-            <SkillIcon path={sk1} />
-            <SkillIcon path={sk2} />
-            <SkillIcon path={sk3} />
-            <SkillIcon path={sk4} />
-            <SkillIcon path={sk5} />
-            <SkillIcon path={sk6} />
-            <SkillIcon path={sk7} />
-            <SkillIcon path={sk8} />
-            <SkillIcon path={sk9} />
-            <SkillIcon path={sk10} />
-            <SkillIcon path={sk11} />
-            <SkillIcon path={sk12} />
-            <SkillIcon path={sk13} />
-            <SkillIcon path={sk14} />
-            <SkillIcon path={sk15} />
-            <SkillIcon path={sk16} />
-            <SkillIcon path={sk17} />
-            <SkillIcon path={sk18} />
-            <SkillIcon path={sk19} />
-            <SkillIcon path={sk20} />
-            <SkillIcon path={sk21} />
-          </div>
-        </Div>
-
-        <Portfolio />
-        <Achievements />
-      </Wrapper>
+      </div>
     </section>
-  )
-}
+  );
+};
 
-export default Skills
+export default Skills;
