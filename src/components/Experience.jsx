@@ -1,106 +1,68 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { SectionHeader, Reveal, glowMove } from "./ui";
-import { experiences } from "../data";
+import { Section, SectionHead, Reveal, Arrow, ease } from "./ui";
+import { experiences, education, profile } from "../data";
 
+const rows = [
+  ...experiences,
+  { id: "edu", company: "IIIT Sonepat", role: education.degree, period: education.period, type: "Education", stack: [],
+    points: ["Coordinated and led technical clubs and events, managing cross-functional teams to drive participation and ship projects"] },
+];
+
+/** Accordion: one role open at a time. */
 const Experience = () => {
-  const [activeId, setActiveId] = useState(experiences[0].id);
-  const active = experiences.find((e) => e.id === activeId);
-  const idx = experiences.findIndex((e) => e.id === activeId);
-
+  const [open, setOpen] = useState(rows[0].id);
   return (
-    <section id="experience" className="relative py-24 md:py-32">
-      <div className="container-x">
-        <SectionHeader index="02" eyebrow="Experience" title="Where I've shipped.">
-          From frontend internships to founding a company and building AI execution pipelines — pick a role to see what I did there.
-        </SectionHeader>
+    <Section id="experience">
+      <SectionHead eyebrow="Experience" title={<>Where I've <span className="accent">shipped</span></>}>
+        Five engineering roles since 2025, a company I co-founded, and freelance AI evaluation work running alongside since 2022.
+      </SectionHead>
 
-        <Reveal>
-          <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
-            {/* Timeline tabs */}
-            <div role="tablist" aria-label="Roles" className="relative flex lg:flex-col gap-2 overflow-x-auto pb-2 lg:pb-0 -mx-5 px-5 lg:mx-0 lg:px-0">
-              <div className="absolute left-[27px] top-6 bottom-6 hidden w-px bg-white/10 lg:block" aria-hidden />
-              <motion.div
-                className="absolute left-[27px] top-6 hidden w-px origin-top bg-gradient-to-b from-lime-400 via-cyan-400 to-violet-400 shadow-[0_0_10px_rgba(46,230,245,0.8)] lg:block"
-                animate={{ height: `calc((100% - 3rem) * ${idx / (experiences.length - 1)})` }}
-                transition={{ type: "spring", stiffness: 120, damping: 20 }}
-                aria-hidden
-              />
-              {experiences.map((e) => {
-                const on = e.id === activeId;
-                return (
-                  <button
-                    key={e.id}
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => setActiveId(e.id)}
-                    className={`relative flex shrink-0 items-center gap-4 rounded-xl px-4 py-3 text-left transition duration-300 ${on ? "bg-gradient-to-r from-lime-400/[0.10] to-transparent" : "hover:bg-white/[0.03] lg:hover:translate-x-1"}`}
-                  >
-                    <span className={`relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border transition duration-300 ${on ? "border-lime-400 bg-ink-950 shadow-[0_0_14px_rgba(200,247,58,0.7)] scale-110" : "border-white/20 bg-ink-950"}`}>
-                      <span className={`h-2 w-2 rounded-full transition ${on ? "bg-lime-400" : "bg-white/30"}`} />
-                    </span>
-                    <span>
-                      <span className={`block text-sm font-medium whitespace-nowrap ${on ? "text-white" : "text-mist-300"}`}>{e.company}</span>
-                      <span className="block font-mono text-[11px] text-mist-500 whitespace-nowrap">{e.period}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Detail */}
-            <div onMouseMove={glowMove} className="card glow-card relative min-h-[380px] overflow-hidden p-7 md:p-10">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={active.id}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                      <h3 className="font-display text-2xl md:text-3xl font-semibold text-white">{active.role}</h3>
-                      <p className="mt-1 text-gradient font-medium">{active.company}</p>
+      <Reveal as="ol" className="border-t hair">
+        {rows.map((r) => {
+          const on = open === r.id;
+          return (
+            <li key={r.id} className="border-b hair">
+              <button onClick={() => setOpen(on ? null : r.id)} aria-expanded={on} aria-controls={`role-${r.id}`}
+                className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-7 text-left lg:grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <span className="order-3 col-span-2 font-mono text-[13px] text-faint lg:order-none lg:col-span-1">{r.period.replace("—", "–")}</span>
+                <span className={`text-[24px] font-light tracking-tight transition-colors lg:text-[28px] ${on ? "text-route" : "text-ink group-hover:text-route"}`}>
+                  {r.company}
+                  {r.current && <span className="ml-3 align-middle text-[12px] font-medium uppercase tracking-[0.12em] text-emerald-600">Current</span>}
+                </span>
+                <span className="order-4 col-span-2 text-[16px] text-muted lg:order-none lg:col-span-1">{r.role}</span>
+                <span className={`relative grid h-10 w-10 place-items-center rounded-full border transition-all duration-300 ${on ? "border-route bg-route text-white" : "hair text-ink group-hover:border-ink"}`} aria-hidden>
+                  <span className="absolute h-[1.5px] w-3.5 bg-current" />
+                  <span className={`absolute h-3.5 w-[1.5px] bg-current transition-transform duration-300 ${on ? "scale-y-0" : ""}`} />
+                </span>
+              </button>
+              <AnimatePresence initial={false}>
+                {on && (
+                  <motion.div id={`role-${r.id}`} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.45, ease }} className="overflow-hidden">
+                    <div className="grid gap-8 pb-10 lg:grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)_40px] lg:gap-x-6">
+                      <p className="hidden text-[14px] text-faint lg:block">{r.type}</p>
+                      <ul className="space-y-3 lg:col-span-2">
+                        {r.points.map((p, k) => (
+                          <motion.li key={p} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 + k * 0.06, ease }}
+                            className="flex gap-4 leading-relaxed"><span className="mt-[13px] h-px w-4 shrink-0 bg-route" />{p}.</motion.li>
+                        ))}
+                        {r.stack.length > 0 && (
+                          <li className="flex flex-wrap gap-2 pt-3">{r.stack.map((s) => <span key={s} className="pill">{s}</span>)}</li>
+                        )}
+                      </ul>
                     </div>
-                    <div className="sm:text-right">
-                      {active.current && (
-                        <span className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-lime-400/10 px-2.5 py-1 text-[11px] font-medium text-lime-300">
-                          <span className="h-1.5 w-1.5 rounded-full bg-lime-400 animate-pulse" /> Current
-                        </span>
-                      )}
-                      <p className="font-mono text-xs text-mist-500">{active.period}</p>
-                      <p className="font-mono text-xs text-mist-500">{active.type}</p>
-                    </div>
-                  </div>
-
-                  <ul className="mt-8 space-y-4">
-                    {active.points.map((p, i) => (
-                      <motion.li
-                        key={p}
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.08 * i + 0.1 }}
-                        className="group/pt flex gap-3 text-mist-300 leading-relaxed transition-colors hover:text-white"
-                      >
-                        <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rotate-45 bg-gradient-to-br from-lime-400 to-cyan-400 transition group-hover/pt:rotate-[225deg] group-hover/pt:scale-150" />
-                        {p}
-                      </motion.li>
-                    ))}
-                  </ul>
-
-                  <div className="mt-8 flex flex-wrap gap-2">
-                    {active.stack.map((s, i) => (
-                      <motion.span key={s} className="chip" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4 + i * 0.05 }} whileHover={{ y: -3 }}>{s}</motion.span>
-                    ))}
-                  </div>
-                </motion.div>
+                  </motion.div>
+                )}
               </AnimatePresence>
-            </div>
-          </div>
-        </Reveal>
-      </div>
-    </section>
+            </li>
+          );
+        })}
+      </Reveal>
+      <Reveal className="mt-10">
+        <a href={profile.resume} target="_blank" rel="noreferrer" className="btn-text group !px-0">Full résumé (PDF) <Arrow className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></a>
+      </Reveal>
+    </Section>
   );
 };
 

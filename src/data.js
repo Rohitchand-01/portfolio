@@ -30,12 +30,12 @@ export const profile = {
 };
 
 export const stats = [
-  { value: 90, suffix: "%+", label: "Benchmark task acceptance rate" },
-  { value: 6, suffix: "+", label: "AI labs & data platforms served" },
-  { value: 5, suffix: "", label: "Engineering roles" },
-  { value: 35, suffix: "+", label: "Technologies in production" },
+  { value: "90%+", label: "acceptance on Terminal-Bench and SWE-bench tasks" },
+  { value: "6+", label: "AI labs and data platforms worked with" },
+  { value: "2022", label: "writing AI evaluation tasks since" },
 ];
 
+// Career stops plotted on the hero map, oldest first. x/y are positions in a 1000 x 700 map.
 export const experiences = [
   {
     id: "outlynk",

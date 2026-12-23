@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Icon } from "./ui";
-import { sections } from "./Navbar";
+import { sections } from "./Header";
 import { profile, projects } from "../data";
 
 const buildActions = () => [
@@ -46,7 +45,7 @@ const CommandPalette = ({ open, setOpen }) => {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[70] flex items-start justify-center bg-black/60 px-4 pt-[15vh] backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)}>
+        <motion.div className="fixed inset-0 z-[70] flex items-start justify-center bg-ink/40 px-4 pt-[15vh]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)}>
           <motion.div
             role="dialog"
             aria-label="Command palette"
@@ -54,35 +53,35 @@ const CommandPalette = ({ open, setOpen }) => {
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.96, y: -10 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-ink-900 shadow-2xl shadow-black"
+            className="w-full max-w-lg overflow-hidden border border-ink/15 bg-panel shadow-lift"
           >
-            <div className="flex items-center gap-3 border-b border-white/[0.07] px-4">
-              <Icon.Search className="text-mist-500" />
+            <div className="flex items-center gap-3 border-b rule px-4">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-muted" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input
                 ref={inputRef}
                 value={q}
                 onChange={(e) => { setQ(e.target.value); setIdx(0); }}
                 onKeyDown={onKey}
-                placeholder="Type a command or search…"
-                className="h-14 flex-1 bg-transparent text-white placeholder:text-mist-500 outline-none"
+                placeholder="Jump to a section, project or link"
+                id="palette-search" className="h-14 flex-1 bg-transparent text-[16px] text-ink placeholder:text-muted outline-none"
               />
-              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-mist-500">ESC</kbd>
+              <kbd className="rounded border border-ink/20 px-1.5 py-0.5 text-[13px] text-muted">ESC</kbd>
             </div>
             <ul className="max-h-[50vh] overflow-y-auto p-2">
-              {list.length === 0 && <li className="px-3 py-6 text-center text-sm text-mist-500">No results.</li>}
+              {list.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted">No results.</li>}
               {list.map((a, i) => {
                 const header = a.group !== lastGroup;
                 lastGroup = a.group;
                 return (
                   <li key={a.label}>
-                    {header && <p className="px-3 pb-1 pt-3 text-[10px] font-mono uppercase tracking-widest text-mist-500">{a.group}</p>}
+                    {header && <p className="px-3 pb-1 pt-3 text-[13px] font-bold text-muted">{a.group}</p>}
                     <button
                       onMouseEnter={() => setIdx(i)}
                       onClick={() => exec(a)}
-                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${i === idx ? "bg-lime-400/10 text-lime-300" : "text-mist-100"}`}
+                      className={`flex w-full items-center justify-between min-h-[44px] px-3 text-left text-[15px] transition ${i === idx ? "bg-route/10 font-bold text-route" : "text-ink"}`}
                     >
                       {a.label}
-                      {i === idx && <span className="font-mono text-[10px] text-mist-500">↵</span>}
+                      {i === idx && <span className="text-[13px] text-muted">↵</span>}
                     </button>
                   </li>
                 );

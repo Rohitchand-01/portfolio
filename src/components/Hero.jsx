@@ -1,183 +1,162 @@
-import { useEffect, useState } from "react";
-import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
-import Terminal from "./Terminal";
-import { ParticleField } from "./Effects";
-import { Icon, Magnetic, socialIcon } from "./ui";
-import { profile } from "../data";
+import { useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, animate, useInView, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { ease, ArrowRight, Arrow } from "./ui";
+import { profile, projects, clients } from "../data";
 
-const RoleCycler = () => {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % profile.roles.length), 2600);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <span className="relative inline-flex h-[1.15em] overflow-hidden align-bottom">
-      <AnimatePresence mode="wait">
-        <motion.span
-          key={i}
-          initial={{ y: "100%", opacity: 0, filter: "blur(8px)" }}
-          animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-          exit={{ y: "-100%", opacity: 0, filter: "blur(8px)" }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="text-gradient whitespace-nowrap"
-        >
-          {profile.roles[i]}
-        </motion.span>
-      </AnimatePresence>
-    </span>
-  );
-};
+const showcase = projects.slice(0, 3);
+const host = (url) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-/** Each letter rises in on load and bounces when hovered. */
-const BouncyText = ({ text, delay = 0 }) => (
-  <span aria-label={text} className="inline-block">
-    {text.split("").map((c, i) => (
-      <motion.span
-        key={i}
-        aria-hidden
-        className="inline-block"
-        initial={{ y: 60, opacity: 0, rotateX: -90 }}
-        animate={{ y: 0, opacity: 1, rotateX: 0 }}
-        transition={{ delay: delay + i * 0.04, type: "spring", stiffness: 260, damping: 18 }}
-        whileHover={{ y: -12, color: "#c8f73a", transition: { type: "spring", stiffness: 500, damping: 10 } }}
-      >
-        {c === " " ? "\u00A0" : c}
-      </motion.span>
-    ))}
-  </span>
-);
-
-const floating = [
-  { label: "React", cls: "-left-6 top-10", c: "text-cyan-300", d: 0 },
-  { label: "Docker", cls: "-right-5 top-24", c: "text-lime-300", d: 1.2 },
-  { label: "Next.js", cls: "-left-8 bottom-24", c: "text-violet-300", d: 2.1 },
-  { label: "Python", cls: "-right-7 bottom-10", c: "text-rose-300", d: 0.6 },
+const heroStats = [
+  { value: 90, suffix: "%+", label: "benchmark tasks accepted" },
+  { value: 6, suffix: "+", label: "AI labs and data platforms" },
+  { value: 5, suffix: "", label: "engineering roles since 2025" },
 ];
 
-const fade = (d) => ({ initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.7, delay: d, ease: [0.21, 0.47, 0.32, 0.98] } });
+const Count = ({ value, suffix }) => {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    const c = animate(0, value, { duration: 1.5, delay: 0.4, ease, onUpdate: (v) => setN(Math.round(v)) });
+    return () => c.stop();
+  }, [inView, value]);
+  return <span ref={ref} className="tabular-nums">{n}{suffix}</span>;
+};
 
-const Hero = ({ ready = true }) => {
-  // Parallax tilt for the terminal following the pointer
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const rotY = useSpring(useTransform(mx, [-1, 1], [-8, 8]), { stiffness: 120, damping: 20 });
-  const rotX = useSpring(useTransform(my, [-1, 1], [6, -6]), { stiffness: 120, damping: 20 });
+const DelhiTime = () => {
+  const fmt = () => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date());
+  const [t, setT] = useState(fmt);
+  useEffect(() => { const i = setInterval(() => setT(fmt()), 30000); return () => clearInterval(i); }, []);
+  return <span className="tabular-nums">{t} IST</span>;
+};
+
+/** Browser frame that cycles through projects; pauses while hovered. Cards drift with the pointer. */
+const Showcase = () => {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const p = showcase[i];
+  useEffect(() => {
+    if (paused) return;
+    const t = setTimeout(() => setI((v) => (v + 1) % showcase.length), 4500);
+    return () => clearTimeout(t);
+  }, [i, paused]);
+
+  const mx = useMotionValue(0), my = useMotionValue(0);
+  const sx = useSpring(mx, { stiffness: 120, damping: 20 }), sy = useSpring(my, { stiffness: 120, damping: 20 });
+  const near = { x: useTransform(sx, (v) => v * 14), y: useTransform(sy, (v) => v * 14) };
+  const far = { x: useTransform(sx, (v) => v * -8), y: useTransform(sy, (v) => v * -8) };
   const onMove = (e) => {
-    mx.set((e.clientX / window.innerWidth) * 2 - 1);
-    my.set((e.clientY / window.innerHeight) * 2 - 1);
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set((e.clientX - r.left) / r.width - 0.5);
+    my.set((e.clientY - r.top) / r.height - 0.5);
   };
 
-  if (!ready) return <section id="top" className="min-h-screen" />;
-
   return (
-    <section id="top" onMouseMove={onMove} className="relative overflow-hidden pt-32 pb-24 md:pt-40 md:pb-32">
-      <div className="absolute inset-0 bg-grid" aria-hidden />
-      <div className="absolute inset-0 opacity-70"><ParticleField /></div>
-      <div className="absolute -top-40 left-1/2 h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-lime-400/10 blur-[120px] animate-aurora" aria-hidden />
+    <div className="relative mx-auto w-full max-w-[600px] pb-12 pt-10 sm:pb-16 lg:pb-20"
+      onMouseMove={onMove} onMouseEnter={() => setPaused(true)} onMouseLeave={() => { setPaused(false); mx.set(0); my.set(0); }}>
+      <motion.div style={far} className="overflow-hidden rounded-[6px] border border-line/15 bg-[#0f1117] shadow-[0_40px_80px_-30px_rgb(25_28_36/0.45)]">
+        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+          <span className="flex gap-1.5">{[0, 1, 2].map((d) => <span key={d} className="h-2.5 w-2.5 rounded-full bg-white/20" />)}</span>
+          <AnimatePresence mode="wait">
+            <motion.span key={p.link} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.25 }}
+              className="truncate rounded-[3px] bg-white/[0.08] px-3 py-1 font-mono text-[12px] text-white/70">{host(p.link)}</motion.span>
+          </AnimatePresence>
+        </div>
+        <div className="relative aspect-[16/10] bg-[#0f1117]">
+          <AnimatePresence initial={false}>
+            <motion.img key={p.name} src={p.image} alt={`${p.name} screenshot`}
+              initial={{ opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7, ease }}
+              className="absolute inset-0 h-full w-full object-cover object-top" />
+          </AnimatePresence>
+        </div>
+      </motion.div>
 
-      <div className="container-x relative grid items-center gap-14 lg:grid-cols-[1.1fr_1fr]">
-        <div>
-          <motion.div {...fade(0)} className="mb-7 inline-flex items-center gap-2 rounded-full border border-lime-400/25 bg-lime-400/[0.06] px-3 py-1.5 text-xs text-lime-300 backdrop-blur">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-lime-400" />
-            </span>
-            Co-Founder @ Outlynk · Open to opportunities
-          </motion.div>
+      <motion.a style={near} href={p.link} target="_blank" rel="noreferrer"
+        className="absolute right-0 top-0 inline-flex items-center gap-2 rounded-[4px] border hair bg-paper px-3.5 py-2 text-[13px] text-ink shadow-lg transition-colors hover:border-route/40 sm:-right-4">
+        <span className="relative flex h-2 w-2"><span className="absolute inset-0 animate-ping rounded-full bg-emerald-500 opacity-60" /><span className="relative h-2 w-2 rounded-full bg-emerald-500" /></span>
+        Live · {host(p.link)}
+      </motion.a>
 
-          <h1 className="font-display text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-7xl font-semibold tracking-tight text-white" style={{ perspective: 600 }}>
-            <BouncyText text="Hi, I'm Rohit." delay={0.1} />
-            <br />
-            <motion.span {...fade(0.7)} className="inline-block"><RoleCycler /></motion.span>
-          </h1>
-
-          <motion.p {...fade(0.85)} className="mt-7 max-w-xl text-base md:text-lg leading-relaxed text-mist-300">
-            I build scalable web apps and AI-powered backend systems with React, Next.js, Node.js and Python — and I write the hard tasks that benchmark AI coding agents on{" "}
-            <span className="relative whitespace-nowrap text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:bg-gradient-to-r after:from-lime-400 after:to-cyan-400">Terminal-Bench</span> and{" "}
-            <span className="relative whitespace-nowrap text-white after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:bg-gradient-to-r after:from-cyan-400 after:to-violet-400">SWE-bench</span>.
-          </motion.p>
-
-          <motion.div {...fade(1)} className="mt-9 flex flex-wrap items-center gap-3">
-            <Magnetic>
-              <a href="#projects" className="btn-primary !px-6 !py-3 group">
-                View my work <Icon.Arrow width={16} height={16} className="transition group-hover:rotate-45" />
-              </a>
-            </Magnetic>
-            <Magnetic>
-              <a href={profile.resume} download className="btn-ghost !px-6 !py-3 group">
-                <Icon.Download width={16} height={16} className="transition group-hover:translate-y-0.5" /> Download CV
-              </a>
-            </Magnetic>
-          </motion.div>
-
-          <motion.div {...fade(1.15)} className="mt-10 flex flex-wrap items-center gap-5 text-sm text-mist-500">
-            <span className="inline-flex items-center gap-1.5"><Icon.Pin width={15} height={15} /> {profile.location}</span>
-            <span className="h-4 w-px bg-white/10" />
-            <div className="flex items-center gap-1">
-              {profile.socials.map((s, i) => {
-                const I = socialIcon(s.name);
-                return (
-                  <Magnetic key={s.name} strength={0.5}>
-                    <motion.a
-                      href={s.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={s.name}
-                      initial={{ opacity: 0, scale: 0 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 1.2 + i * 0.08, type: "spring" }}
-                      whileHover={{ rotate: -10, scale: 1.15 }}
-                      className="grid h-10 w-10 place-items-center rounded-full border border-transparent text-mist-300 transition-colors hover:border-white/10 hover:bg-white/5 hover:text-lime-300"
-                    >
-                      <I />
-                    </motion.a>
-                  </Magnetic>
-                );
-              })}
+      <motion.div style={near} className="absolute bottom-0 left-0 hidden w-[260px] rounded-[4px] sm:block border hair bg-paper p-5 shadow-[0_24px_48px_-20px_rgb(25_28_36/0.3)] sm:-left-6">
+        <p className="eyebrow !text-[11px]">Built with</p>
+        <AnimatePresence mode="wait">
+          <motion.div key={p.name} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.3 }}>
+            <ul className="mt-3 space-y-1.5">
+              {p.tech.slice(0, 3).map((t) => (
+                <li key={t} className="flex items-center gap-2.5 text-[14px] text-ink">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgb(var(--route))" strokeWidth="2.5" aria-hidden><path d="m5 12 5 5 9-10" /></svg>{t}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 border-t hair pt-3 text-[14px]">
+              <p className="text-muted">{p.name} · {p.subtitle}</p>
+              <a href="#work" className="mt-0.5 inline-flex items-center gap-1 text-route hover:underline">See the project <ArrowRight /></a>
             </div>
           </motion.div>
-        </div>
+        </AnimatePresence>
+      </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 40, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.9, delay: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          style={{ perspective: 1200 }}
-          className="relative"
-        >
-          <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-br from-lime-400/20 via-cyan-400/10 to-violet-500/20 blur-3xl" aria-hidden />
-          <motion.div style={{ rotateX: rotX, rotateY: rotY, transformStyle: "preserve-3d" }} className="relative">
-            <Terminal />
-            {floating.map((f) => (
-              <motion.span
-                key={f.label}
-                initial={{ opacity: 0, scale: 0 }}
-                animate={{ opacity: 1, scale: 1, y: [0, -10, 0] }}
-                transition={{ opacity: { delay: 1.3 }, scale: { delay: 1.3, type: "spring" }, y: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: f.d } }}
-                className={`absolute ${f.cls} hidden md:inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-ink-900/90 px-3 py-1.5 font-mono text-[11px] ${f.c} shadow-xl shadow-black/40 backdrop-blur`}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-current" /> {f.label}
-              </motion.span>
-            ))}
-          </motion.div>
-        </motion.div>
+      <div className="absolute bottom-3 right-0 flex gap-2 lg:bottom-6" role="tablist" aria-label="Showcased project">
+        {showcase.map((s, k) => (
+          <button key={s.name} role="tab" aria-selected={k === i} aria-label={s.name} onClick={() => setI(k)} className="grid h-8 w-8 place-items-center">
+            <span className={`block h-1.5 transition-all duration-300 ${k === i ? "w-6 bg-route" : "w-1.5 bg-line/25 hover:bg-line/50"}`} />
+          </button>
+        ))}
       </div>
-
-      <motion.a
-        href="#about"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.6 }}
-        className="absolute bottom-6 left-1/2 hidden -translate-x-1/2 md:flex flex-col items-center gap-2 text-[10px] font-mono uppercase tracking-[0.25em] text-mist-500 hover:text-mist-100"
-      >
-        Scroll
-        <span className="relative h-10 w-6 rounded-full border border-white/20">
-          <motion.span className="absolute left-[9px] top-2 h-2 w-1 rounded-full bg-lime-400" animate={{ y: [0, 14, 0], opacity: [1, 0.2, 1] }} transition={{ duration: 1.8, repeat: Infinity }} />
-        </span>
-      </motion.a>
-    </section>
+    </div>
   );
 };
+
+const rise = (d) => ({ initial: { opacity: 0, y: 22 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8, delay: d, ease } });
+
+const Hero = () => (
+  <>
+    <section id="top" className="pt-[72px]">
+      <div className="wrap grid items-center gap-12 pb-20 pt-14 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10 lg:pb-28 lg:pt-24">
+        <div>
+          <motion.p {...rise(0)} className="eyebrow flex items-center gap-2.5"><span className="h-2 w-2 bg-route" />Open to software engineering roles</motion.p>
+          <motion.h1 {...rise(0.08)} className="display mt-7 text-[42px] sm:text-[54px] xl:text-[60px]">
+            I build web products and AI systems, and write the tests <span className="accent">AI agents take.</span>
+          </motion.h1>
+          <motion.p {...rise(0.16)} className="mt-7 max-w-[34rem] text-[19px] leading-relaxed">
+            Software engineer and co-founder of Outlynk. I work across React, Next.js, Node.js and Python, and write Terminal-Bench and SWE-bench tasks for teams like Anthropic and Snorkel.
+          </motion.p>
+          <motion.div {...rise(0.24)} className="mt-10 flex flex-wrap items-center gap-4">
+            <a href={profile.calendar} target="_blank" rel="noreferrer" className="btn-primary">Book a call</a>
+            <a href="#work" className="btn-text group">See my work <ArrowRight className="transition-transform group-hover:translate-x-1" /></a>
+          </motion.div>
+          <motion.p {...rise(0.28)} className="mt-4 text-[14px] text-faint">Delhi, India · <DelhiTime /> · Open to remote</motion.p>
+
+          <motion.dl {...rise(0.34)} className="mt-12 grid max-w-lg grid-cols-3 border-t hair pt-7">
+            {heroStats.map((s, k) => (
+              <div key={s.label} className={`group ${k ? "border-l hair pl-5" : "pr-5"}`}>
+                <dt className="sr-only">{s.label}</dt>
+                <dd className="text-[34px] font-light tracking-tight text-ink transition-colors group-hover:text-route sm:text-[40px]"><Count value={s.value} suffix={s.suffix} /></dd>
+                <dd className="mt-1 text-[14px] leading-snug">{s.label}</dd>
+              </div>
+            ))}
+          </motion.dl>
+        </div>
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.2, ease }}>
+          <Showcase />
+        </motion.div>
+      </div>
+    </section>
+
+    <div className="border-t hair">
+      <div className="wrap flex flex-col gap-5 py-8 lg:flex-row lg:items-center lg:gap-12">
+        <p className="eyebrow shrink-0">Worked with</p>
+        <ul className="flex flex-wrap items-center gap-x-8 gap-y-3 xl:gap-x-10">
+          {clients.map((c, k) => (
+            <motion.li key={c} initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.05 * k }}
+              className="text-[19px] font-medium tracking-tight text-ink/70 transition-colors hover:text-route">{c}</motion.li>
+          ))}
+        </ul>
+        <a href="#evaluation" className="inline-flex shrink-0 items-center gap-1 text-[14px] text-muted hover:text-route lg:ml-auto">What I do for them <Arrow /></a>
+      </div>
+    </div>
+  </>
+);
 
 export default Hero;
